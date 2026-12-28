@@ -14,18 +14,22 @@ export type LigneAlumni = {
   decede: boolean;
 };
 
+// Titres acceptés : ceux du fichier d'origine, puis ceux du classeur de décembre 2026.
 const COLONNES = {
-  numero: "N°_dordre",
-  prenom: "PRENOM (S)",
-  nom: "NOM",
-  ordre: "Promotion ordre",
-  annee: "Promotion Année",
-  structure: "Structure_actuelle",
-  poste: "Poste_occupé",
-  domaines: "Domaine_s_dactivité",
+  numero: ["N°_dordre", "N°"],
+  prenom: ["PRENOM (S)", "Prénom(s)"],
+  nom: ["NOM", "Nom"],
+  ordre: ["Promotion ordre", "Promotion"],
+  annee: ["Promotion Année", "Année"],
+  structure: ["Structure_actuelle", "Structure"],
+  poste: ["Poste_occupé", "Poste"],
+  domaines: ["Domaine_s_dactivité", "Domaine(s)"],
 } as const;
 
-const MARQUE_DECES = /\s*\(DCD\)\s*/gi;
+// Prénoms tels qu'ils figurent sur les fiches du site, par numéro de diplôme (le fichier dit « Thierno Abou Dia »).
+const PRENOMS: Record<number, string> = { 313: "Abou Dia" };
+
+const MARQUE_DECES = /\s*\((?:DCD|décédée?)\)\s*/gi;
 const STRUCTURES_NON_PUBLIEES = new Set(["chômage", "chomage", "aucune", "néant", "neant"]);
 const POSTES_NON_PUBLIES = new Set(["néant", "neant"]);
 const DOMAINES_NON_PUBLIES = new Set(["recherched'emploi", "student", "etudiande", "étudiante", "étudiant"]);
@@ -172,12 +176,12 @@ function nettoyerOrdre(brut: string) {
 }
 
 export function analyserFichierAlumni(texte: string): LigneAlumni[] {
-  const [entete, ...lignes] = lireCsv(texte.replace(/^﻿/, ""), ",").filter((l) => l.cellules.some((c) => c.trim()));
+  const [entete, ...lignes] = lireCsv(texte.replace(/^﻿/, "").normalize("NFC"), ",").filter((l) => l.cellules.some((c) => c.trim()));
   if (!entete) throw new Error("Fichier vide");
   const position = Object.fromEntries(
-    Object.entries(COLONNES).map(([cle, colonne]) => {
-      const index = entete.cellules.findIndex((c) => c.trim() === colonne);
-      if (index < 0) throw new Error(`Colonne manquante : « ${colonne} »`);
+    Object.entries(COLONNES).map(([cle, titres]) => {
+      const index = entete.cellules.findIndex((c) => (titres as readonly string[]).includes(c.trim()));
+      if (index < 0) throw new Error(`Colonne manquante : « ${titres[0]} »`);
       return [cle, index];
     }),
   ) as Record<keyof typeof COLONNES, number>;
@@ -194,14 +198,14 @@ export function analyserFichierAlumni(texte: string): LigneAlumni[] {
     const poste = nettoyerPoste(lire("poste"));
     return {
       numero,
-      prenom: casseNom(reduireEspaces(prenomBrut.replace(MARQUE_DECES, " "))),
+      prenom: PRENOMS[numero] ?? casseNom(reduireEspaces(prenomBrut.replace(MARQUE_DECES, " "))),
       nom: casseNom(reduireEspaces(nomBrut.replace(MARQUE_DECES, " "))),
       promotion,
       promotionOrdre: nettoyerOrdre(lire("ordre")),
       structure: nettoyerStructure(lire("structure"), poste),
       poste,
       domaines: nettoyerDomaines(lire("domaines")),
-      decede: /\(DCD\)/i.test(prenomBrut + nomBrut),
+      decede: (prenomBrut + nomBrut).search(MARQUE_DECES) >= 0,
     };
   });
 }

@@ -28,13 +28,14 @@ export async function analyserImport(_etat: unknown, donnees: FormData): Promise
   });
 }
 
-export async function confirmerImport(csv: string): Promise<Resultat<BilanImport>> {
+// Aucun e-mail n'est programmé sauf demande explicite (`inviter`) : les comptes restent « à inviter ».
+export async function confirmerImport(csv: string, inviter = false): Promise<Resultat<BilanImport>> {
   return action("superadmin", async () => {
     if (typeof csv !== "string" || csv.length > TAILLE_MAX * 2) throw new ErreurMetier("Fichier invalide : recommencez l'import.");
     // Le CSV est réanalysé : rien de l'aperçu n'est cru sur parole.
     const { valides } = analyserCsv(csv);
     const { crees, rattaches, ignores, aInviter } = await executerImport(db, valides);
-    const comptes = [...new Set(aInviter)];
+    const comptes = inviter === true ? [...new Set(aInviter)] : [];
     // L'import est déjà enregistré : une invitation qui échoue est comptée, pas fatale (rattrapage : « Inviter tous »).
     let echecs = 0;
     for (let i = 0; i < comptes.length; i += GROUPE) {
