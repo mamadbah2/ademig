@@ -2,6 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { CarteMembre, type MembreAnnuaire } from "@/components/carte-membre";
+import { PaginationListe, usePagination } from "@/components/pagination-liste";
+
+const PAR_PAGE = 24;
 
 function normaliser(texte: string) {
   return texte.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
@@ -25,6 +28,7 @@ export function AnnuaireMembres({ membres }: { membres: MembreAnnuaire[] }) {
       .join(" ");
     return normaliser(texte).includes(q);
   });
+  const { visibles, page, pages, allerA, debut } = usePagination(resultats, PAR_PAGE, `${q}|${specialite}`);
 
   return (
     <div>
@@ -54,8 +58,9 @@ export function AnnuaireMembres({ membres }: { membres: MembreAnnuaire[] }) {
         </label>
       </div>
 
-      <p className="mt-6 font-bold" aria-live="polite">
+      <p ref={debut} tabIndex={-1} className="mt-6 scroll-mt-28 font-bold outline-none" aria-live="polite">
         {resultats.length} membre{resultats.length > 1 ? "s" : ""}
+        {pages > 1 && <span className="font-normal"> · page {page} sur {pages}</span>}
       </p>
 
       {resultats.length === 0 ? (
@@ -65,13 +70,14 @@ export function AnnuaireMembres({ membres }: { membres: MembreAnnuaire[] }) {
         </p>
       ) : (
         <ul className="mt-6 grid gap-x-10 gap-y-10 md:grid-cols-2">
-          {resultats.map((m) => (
+          {visibles.map((m) => (
             <li key={m.slug}>
               <CarteMembre membre={m} disposition="ligne" />
             </li>
           ))}
         </ul>
       )}
+      <PaginationListe page={page} pages={pages} allerA={allerA} />
     </div>
   );
 }
