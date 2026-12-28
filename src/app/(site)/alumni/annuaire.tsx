@@ -1,7 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { PaginationListe, usePagination } from "@/components/pagination-liste";
 import type { Alumni } from "@/lib/content/types";
+
+const PAR_PAGE = 40;
 
 function normaliser(texte: string) {
   return texte.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
@@ -23,10 +26,11 @@ export function AnnuaireAlumni({ alumni }: { alumni: Alumni[] }) {
     if (domaine && !a.domaines.includes(domaine)) return false;
     return !q || normaliser([a.nom, a.poste, a.structure, ...a.domaines].filter(Boolean).join(" ")).includes(q);
   });
+  const { visibles, page, pages, allerA, debut } = usePagination(resultats, PAR_PAGE, `${q}|${promotion}|${domaine}`);
 
   // La liste arrive triée par promotion, de la plus récente à la plus ancienne.
   const groupes = new Map<number, Alumni[]>();
-  for (const a of resultats) groupes.set(a.promotion, [...(groupes.get(a.promotion) ?? []), a]);
+  for (const a of visibles) groupes.set(a.promotion, [...(groupes.get(a.promotion) ?? []), a]);
 
   return (
     <div>
@@ -61,8 +65,9 @@ export function AnnuaireAlumni({ alumni }: { alumni: Alumni[] }) {
         </label>
       </div>
 
-      <p className="mt-6 font-bold" aria-live="polite">
+      <p ref={debut} tabIndex={-1} className="mt-6 scroll-mt-28 font-bold outline-none" aria-live="polite">
         {resultats.length} alumni
+        {pages > 1 && <span className="font-normal"> · page {page} sur {pages}</span>}
       </p>
 
       {resultats.length === 0 ? (
@@ -91,6 +96,7 @@ export function AnnuaireAlumni({ alumni }: { alumni: Alumni[] }) {
           </section>
         ))
       )}
+      <PaginationListe page={page} pages={pages} allerA={allerA} />
     </div>
   );
 }
