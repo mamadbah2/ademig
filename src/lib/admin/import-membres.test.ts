@@ -76,9 +76,17 @@ describe("confirmerImport", () => {
     expect(importOps.executerImport).not.toHaveBeenCalled();
   });
 
-  it("réanalyse le CSV, exécute, invite chaque compte une fois et renvoie les compteurs", async () => {
-    importOps.executerImport.mockResolvedValue({ crees: 1, rattaches: 1, ignores: 0, aInviter: ["a", "b", "a"] });
+  it("n'envoie aucune invitation par défaut", async () => {
+    importOps.executerImport.mockResolvedValue({ crees: 2, rattaches: 0, ignores: 0, aInviter: ["a", "b"] });
     const r = await confirmerImport(CSV);
+    expect(importOps.executerImport).toHaveBeenCalledTimes(1);
+    expect(invitationOps.inviterParEmail).not.toHaveBeenCalled();
+    expect(r.ok && r.donnees).toEqual({ crees: 2, rattaches: 0, ignores: 0, invites: 0, echecs: 0 });
+  });
+
+  it("sur demande, réanalyse le CSV, exécute, invite chaque compte une fois et renvoie les compteurs", async () => {
+    importOps.executerImport.mockResolvedValue({ crees: 1, rattaches: 1, ignores: 0, aInviter: ["a", "b", "a"] });
+    const r = await confirmerImport(CSV, true);
     expect(importOps.executerImport).toHaveBeenCalledWith({}, [
       expect.objectContaining({ email: "e2e-awa@ademig.test", prenom: "Awa" }),
       expect.objectContaining({ email: "e2e-bineta@ademig.test" }),
@@ -92,7 +100,7 @@ describe("confirmerImport", () => {
   it("compte les invitations en échec sans faire échouer l'import", async () => {
     importOps.executerImport.mockResolvedValue({ crees: 2, rattaches: 0, ignores: 0, aInviter: ["a", "b"] });
     invitationOps.inviterParEmail.mockRejectedValueOnce(new Error("panne"));
-    const r = await confirmerImport(CSV);
+    const r = await confirmerImport(CSV, true);
     expect(r.ok && r.donnees).toEqual({ crees: 2, rattaches: 0, ignores: 0, invites: 1, echecs: 1 });
     expect(r.message).toMatch(/1 invitation/);
   });

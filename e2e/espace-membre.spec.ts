@@ -69,7 +69,7 @@ test("un membre invité active son compte, complète son profil et se retrouve d
   await expect(page).toHaveURL(/\/connexion\?retour=/);
 });
 
-test("un super-admin importe un CSV de membres : aperçu, confirmation, invitations en file", async ({ page }) => {
+test("un super-admin importe un CSV de membres : aperçu, confirmation, aucun e-mail programmé", async ({ page }) => {
   await db.delete(user).where(eq(user.email, EMAIL_IMPORT_ADMIN));
   await creerCompteAvecMotDePasse(db, {
     email: EMAIL_IMPORT_ADMIN,
@@ -90,12 +90,12 @@ test("un super-admin importe un CSV de membres : aperçu, confirmation, invitati
   await page.getByRole("button", { name: /^Importer 2 membres/ }).click();
 
   await expect(page.getByText(/2 fiche\(s\) créée\(s\)/)).toBeVisible();
-  await expect(page.getByText(/2 invitation\(s\) mise\(s\) en file/)).toBeVisible();
+  await expect(page.getByText(/aucun e-mail programmé/)).toBeVisible();
 
-  // La liste montre les deux comptes « En file ».
+  // Aucun e-mail en file : la liste montre les deux comptes « À inviter ».
   await page.goto("/admin/membres?q=e2e");
   for (const nom of ["E2E Un", "E2E Deux"]) {
     const ligne = page.getByRole("listitem").filter({ hasText: nom });
-    await expect(ligne.getByText("En file")).toBeVisible();
+    await expect(ligne.getByText("À inviter")).toBeVisible();
   }
 });

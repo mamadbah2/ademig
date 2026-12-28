@@ -58,6 +58,18 @@ describe("analyserFichierAlumni", () => {
     expect(ligne).toMatchObject({ structure: null, poste: "Retraité" });
   });
 
+  it("lit le classeur de décembre 2026 : titres de colonnes courts et mention « (décédé) »", () => {
+    const [a, b] = analyserFichierAlumni(
+      [
+        "N°,Civilité,Prénom(s),Nom,Promotion,Année,Poste,Structure,Domaine(s)",
+        "181,Mr,Sidy,Sy (décédé),22ème,2007,,,",
+        "313,Mr,Thierno Abou Dia,Thiam,29ème,2014,Chef de projet,CDE,BTP",
+      ].join("\n"),
+    );
+    expect(a).toMatchObject({ numero: 181, prenom: "Sidy", nom: "Sy", promotion: 2007, promotionOrdre: "22e", decede: true });
+    expect(b).toMatchObject({ prenom: "Abou Dia", nom: "Thiam", poste: "Chef de projet", structure: "CDE", decede: false });
+  });
+
   it("refuse un fichier dont une colonne attendue manque", () => {
     expect(() => analyserFichierAlumni("N°_dordre,NOM\n1,BA")).toThrow(/Colonne manquante/);
   });

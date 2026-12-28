@@ -13,7 +13,7 @@ async function main() {
   const lignes = analyserFichierAlumni(readFileSync(chemin, "utf8"));
   await remplacerAlumni(db, lignes);
   const affiches = await listerAlumni(db);
-  console.log(`${lignes.length} alumni en base, ${affiches.length} affichés (les autres ont déjà une fiche membre).`);
+  console.log(`${lignes.length} alumni en base, ${affiches.length} affichés.`);
   process.exit(0);
 }
 

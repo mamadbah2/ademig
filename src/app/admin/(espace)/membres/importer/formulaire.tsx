@@ -37,13 +37,15 @@ function Import({ recommencer }: { recommencer: () => void }) {
   const [etat, analyser, analyseEnCours] = useActionState<Resultat<ApercuImport> | null, FormData>(analyserImport, null);
   const [bilan, setBilan] = useState<Resultat<BilanImport> | null>(null);
   const [confirmation, demarrer] = useTransition();
+  // Décoché par défaut : importer n'envoie aucun e-mail.
+  const [inviter, setInviter] = useState(false);
   const apercu = etat?.ok ? etat.donnees : undefined;
 
   // Une requête refusée avant l'action (taille, réseau) lève : on l'affiche au lieu de laisser l'écran figé.
   const confirmer = (csv: string) =>
     demarrer(async () => {
       try {
-        setBilan(await confirmerImport(csv));
+        setBilan(await confirmerImport(csv, inviter));
       } catch {
         setBilan({ ok: false, message: "L'import n'a pas pu aboutir (fichier trop volumineux ou connexion perdue). Vérifiez la liste des membres avant de recommencer." });
       }
@@ -57,14 +59,18 @@ function Import({ recommencer }: { recommencer: () => void }) {
         <h2 id="resultat" className="font-titre text-2xl">
           Import terminé
         </h2>
-        <Alerte resultat={{ ok: true, message: `${b.crees} fiche(s) créée(s), ${b.rattaches} rattachée(s) à une fiche ou un compte existant, ${b.ignores} ignorée(s), ${b.invites} invitation(s) mise(s) en file.` }} />
+        <Alerte resultat={{ ok: true, message: `${b.crees} fiche(s) créée(s), ${b.rattaches} rattachée(s) à une fiche ou un compte existant, ${b.ignores} ignorée(s), ${b.invites > 0 ? `${b.invites} invitation(s) mise(s) en file` : "aucun e-mail programmé"}.` }} />
         {b.echecs > 0 && <Alerte resultat={{ ok: false, message: bilan.message }} />}
-        <p>Les invitations partent par lots de {PAR_JOUR} par jour, à partir du prochain envoi.</p>
-        <p>
-          <Link href="/admin/membres?compte=en_file" className="font-bold underline underline-offset-4">
-            Voir les membres en file d&apos;invitation
-          </Link>
-        </p>
+        {b.invites > 0 && (
+          <>
+            <p>Les invitations partent par lots de {PAR_JOUR} par jour, à partir du prochain envoi.</p>
+            <p>
+              <Link href="/admin/membres?compte=en_file" className="font-bold underline underline-offset-4">
+                Voir les membres en file d&apos;invitation
+              </Link>
+            </p>
+          </>
+        )}
         <Bouton type="button" variante="secondaire" onClick={recommencer}>
           Importer un autre fichier
         </Bouton>
@@ -147,13 +153,25 @@ function Import({ recommencer }: { recommencer: () => void }) {
           <EtatVide>Aucun membre à importer dans ce fichier.</EtatVide>
         ) : (
           <div className="space-y-3">
+            <label className="flex min-h-11 items-center gap-3">
+              <input
+                type="checkbox"
+                checked={inviter}
+                disabled={confirmation}
+                onChange={(e) => setInviter(e.currentTarget.checked)}
+                className="size-5 accent-encre"
+              />
+              Envoyer aussi une invitation par e-mail
+            </label>
             <p className="border-l-4 border-moutarde bg-moutarde/20 px-4 py-3">
-              Les invitations partent par lots de {PAR_JOUR} par jour : environ {Math.ceil(n / PAR_JOUR)} jour{n > PAR_JOUR ? "s" : ""} pour tout le monde.
+              {inviter
+                ? `Les invitations partent par lots de ${PAR_JOUR} par jour : environ ${Math.ceil(n / PAR_JOUR)} jour${n > PAR_JOUR ? "s" : ""} pour tout le monde.`
+                : "Aucun e-mail ne sera envoyé. Vous pourrez inviter les membres plus tard, depuis la liste."}
             </p>
             {bilan && !bilan.ok && <Alerte resultat={bilan} />}
             {/* Le CSV est renvoyé tel quel et réanalysé côté serveur à la confirmation. */}
             <Bouton type="button" disabled={confirmation} onClick={() => confirmer(csv)}>
-              {confirmation ? "Import en cours…" : `Importer ${n} membre${n > 1 ? "s" : ""} et programmer les invitations`}
+              {confirmation ? "Import en cours…" : `Importer ${n} membre${n > 1 ? "s" : ""}${inviter ? " et programmer les invitations" : ""}`}
             </Bouton>
           </div>
         )}

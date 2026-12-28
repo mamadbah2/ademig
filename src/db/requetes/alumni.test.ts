@@ -18,11 +18,11 @@ const ligne = (numero: number, nom: string, promotion: number): LigneAlumni => (
 });
 
 describe("alumni", () => {
-  it("trie par promotion récente puis par nom, et écarte ceux qui ont une fiche membre", async () => {
+  it("trie par promotion récente puis par nom, et garde ceux qui ont une fiche membre", async () => {
     const db = await creerDbTest();
     await remplacerAlumni(db, [ligne(1, "Fall", 1986), ligne(2, "Sow", 2020), ligne(3, "Ba", 2020), ligne(4, "Diao", 2006)]);
     await db.insert(membres).values({ slug: "diao", nom: "Dr Diao", titre: "", specialite: "", resume: "", numero: 4 });
-    expect((await listerAlumni(db)).map((a) => a.numero)).toEqual([3, 2, 1]);
+    expect((await listerAlumni(db)).map((a) => a.numero)).toEqual([3, 2, 4, 1]);
   });
 
   it("met à jour par numéro et retire les lignes absentes du nouveau fichier", async () => {
